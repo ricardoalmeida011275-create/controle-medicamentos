@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#0da678" />
+    <meta name="description" content="Agenda de remédios com alarme, estoque e histórico. Letra grande, pensada para idosos." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Medicamentos" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icones/icone-192.png" />
+    <link rel="apple-touch-icon" href="icones/icone-180.png" />
+    <title>Controle de Medicamentos Top</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="estilo.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img class="logo" src="icones/icone-192.png" alt="" width="52" height="52" />
+        <div>
+          <h1>Controle de Medicamentos Top</h1>
+          <p>Versão de teste · seus dados ficam neste celular</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Trocar entre tema claro e escuro">
+        <svg id="themeIconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg id="themeIconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </header>
+    <div class="offline-bar" id="offlineBar" hidden>Sem internet — o app continua funcionando normalmente.</div>
+
+    <div class="personbar" id="personBar" hidden>
+      <label for="personSelect">Remédios de:</label>
+      <select id="personSelect" aria-label="Escolher a pessoa"></select>
+    </div>
+
+    <main>
+      <!-- ============ HOJE ============ -->
+      <section class="view" id="view-hoje" aria-label="Hoje">
+        <div id="todayContent"></div>
+
+        <div class="card" id="alarmCard">
+          <div class="switch-row">
+            <div class="txt">
+              <h3 style="margin-bottom:2px">Alarme de remédios</h3>
+              <p class="muted small" style="margin:0" id="alarmStatus">Desligado</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="alarmToggle" aria-label="Ligar ou desligar o alarme" />
+              <span class="track"></span>
+            </label>
+          </div>
+          <p class="muted small">Ligado, ele avisa <strong>5 minutos antes</strong> de cada dose — só como lembrete — e de novo <strong>na hora da dose</strong>, com os botões <strong>Tomei/Pulei</strong>, som, vibração e aviso grande na tela. Se você abrir o app depois da hora, a dose atrasada aparece na mesma hora.</p>
+          <button class="btn btn-blue btn-block" id="testAlarmBtn" type="button">Testar alarme</button>
+          <button class="btn btn-outline btn-block" id="setupAvisosBtn" type="button" style="margin-top:10px">Avisos com o celular bloqueado</button>
+        </div>
+      </section>
+
+      <!-- ============ REMÉDIOS ============ -->
+      <section class="view" id="view-remedios" aria-label="Remédios">
+        <h2>Remédios</h2>
+        <div id="medList"></div>
+
+        <div class="card">
+          <h3 id="medFormTitle">Adicionar remédio</h3>
+          <form id="medForm" novalidate>
+            <div class="field">
+              <label for="medName">Nome do remédio</label>
+              <input type="text" id="medName" placeholder="Ex.: Losartana 50 mg" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="medForma">Forma do remédio</label>
+              <select id="medForma">
+                <option value="comprimido" selected>Comprimido</option>
+                <option value="capsula">Cápsula</option>
+                <option value="liquido">Líquido (ml)</option>
+                <option value="gotas">Gotas</option>
+                <option value="xarope">Xarope</option>
+                <option value="injecao">Injeção</option>
+                <option value="pomada">Pomada / creme</option>
+                <option value="spray">Spray</option>
+                <option value="sache">Sachê</option>
+                <option value="outro">Outro</option>
+              </select>
+              <p class="hint">Escolha a forma certa — líquido em ml, gotas, xarope, spray… A dose e o estoque vão contar nessa mesma unidade.</p>
+            </div>
+            <div class="field">
+              <label for="medDoseQty">Quantidade por dose</label>
+              <div class="inline-row">
+                <input type="number" id="medDoseQty" class="grow" min="0" step="any" placeholder="Ex.: 1" inputmode="decimal" />
+                <input type="text" id="medDoseUnit" style="flex:1" value="comprimido" autocomplete="off" aria-label="Unidade da dose" />
+              </div>
+              <p class="hint" id="doseHint">Ex.: 1 comprimido.</p>
+            </div>
+            <div class="field">
+              <label>Como montar os horários</label>
+              <div class="radio-row" role="radiogroup" aria-label="Como montar os horários">
+                <label class="radio-pill"><input type="radio" name="schedMode" value="interval" checked /><span>De X em X horas</span></label>
+                <label class="radio-pill"><input type="radio" name="schedMode" value="manual" /><span>Eu escolho os horários</span></label>
+              </div>
+            </div>
+            <div id="intervalBox">
+              <div class="field">
+                <label for="intervalHours">Tomar de quantas em quantas horas?</label>
+                <select id="intervalHours">
+                  <option value="4">De 4 em 4 horas</option>
+                  <option value="6">De 6 em 6 horas</option>
+                  <option value="8" selected>De 8 em 8 horas</option>
+                  <option value="12">De 12 em 12 horas</option>
+                  <option value="24">1 vez ao dia (24 horas)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="firstTime">Horário da primeira dose</label>
+                <input type="time" id="firstTime" value="06:00" />
+                <p class="hint" id="intervalPreview"></p>
+              </div>
+            </div>
+            <div id="manualBox" hidden>
+              <div class="field">
+                <label for="manualTime">Adicionar horário</label>
+                <div class="inline-row">
+                  <input type="time" id="manualTime" class="grow" value="08:00" />
+                  <button class="btn btn-blue" id="addTimeBtn" type="button">Adicionar</button>
+                </div>
+                <div class="time-chips" id="manualChips"></div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Em quais dias tomar?</label>
+              <div class="radio-row" role="radiogroup" aria-label="Em quais dias tomar">
+                <label class="radio-pill"><input type="radio" name="freqMode" value="todos" checked /><span>Todos os dias</span></label>
+                <label class="radio-pill"><input type="radio" name="freqMode" value="semana" /><span>Só alguns dias da semana</span></label>
+                <label class="radio-pill"><input type="radio" name="freqMode" value="alternado" /><span>Dia sim, dia não</span></label>
+              </div>
+              <div class="week-chips" id="weekBox" hidden>
+                <button class="week-chip" type="button" data-dow="1" aria-pressed="false">Seg</button>
+                <button class="week-chip" type="button" data-dow="2" aria-pressed="false">Ter</button>
+                <button class="week-chip" type="button" data-dow="3" aria-pressed="false">Qua</button>
+                <button class="week-chip" type="button" data-dow="4" aria-pressed="false">Qui</button>
+                <button class="week-chip" type="button" data-dow="5" aria-pressed="false">Sex</button>
+                <button class="week-chip" type="button" data-dow="6" aria-pressed="false">Sáb</button>
+                <button class="week-chip" type="button" data-dow="0" aria-pressed="false">Dom</button>
+              </div>
+              <p class="hint" id="freqHint"></p>
+            </div>
+            <div class="field">
+              <label for="medDays">Tomar por quantos dias?</label>
+              <input type="number" id="medDays" min="1" step="1" placeholder="Ex.: 7, 8 ou 15" inputmode="numeric" />
+              <div class="time-chips" style="margin-top:10px">
+                <button class="day-chip" type="button" data-days="7">7 dias</button>
+                <button class="day-chip" type="button" data-days="8">8 dias</button>
+                <button class="day-chip" type="button" data-days="15">15 dias</button>
+                <button class="day-chip" type="button" data-days="30">30 dias</button>
+                <button class="day-chip" type="button" data-days="">Uso contínuo</button>
+              </div>
+              <p class="hint">Se for um tratamento com prazo (7, 8, 15 dias…), escreva o número de dias ou toque num botão acima. Deixe vazio se o remédio for de uso contínuo.</p>
+            </div>
+            <div class="field">
+              <label for="medStart">Data de início do tratamento</label>
+              <input type="date" id="medStart" />
+              <p class="hint" id="durationPreview"></p>
+            </div>
+            <div class="field">
+              <label for="medStock" id="medStockLabel">Quantos comprimidos você tem agora? (estoque)</label>
+              <input type="number" id="medStock" min="0" step="any" placeholder="Ex.: 30" inputmode="decimal" />
+              <p class="hint" id="stockHint"></p>
+            </div>
+            <button class="btn btn-green btn-block btn-giant" type="submit" id="medSubmitBtn">Salvar remédio</button>
+            <button class="btn btn-outline btn-block" type="button" id="medCancelEdit" hidden style="margin-top:10px">Cancelar edição</button>
+            <p class="muted small center" id="medFormMsg" role="status" style="min-height:1.2em"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============ HISTÓRICO ============ -->
+      <section class="view" id="view-historico" aria-label="Histórico">
+        <h2>Histórico</h2>
+        <div id="historyContent"></div>
+      </section>
+
+      <!-- ============ FAMÍLIA ============ -->
+      <section class="view" id="view-familia" aria-label="Família">
+        <h2>Família</h2>
+        <div id="familyAlerts"></div>
+        <div id="familyLink"></div>
+        <div id="peopleList"></div>
+
+        <div class="card">
+          <h3>Adicionar pessoa</h3>
+          <form id="personForm" novalidate>
+            <div class="field">
+              <label for="personName">Nome da pessoa</label>
+              <input type="text" id="personName" placeholder="Ex.: Maria (mãe)" autocomplete="off" />
+              <p class="hint">Cada pessoa tem a sua própria agenda de remédios, salva neste celular.</p>
+            </div>
+            <button class="btn btn-green btn-block btn-giant" type="submit">Adicionar pessoa</button>
+            <p class="muted small center" id="personFormMsg" role="status" style="min-height:1.2em"></p>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Telefone da família (WhatsApp)</h3>
+          <div class="field" style="margin-bottom:10px">
+            <label for="familyPhone">Número com DDD</label>
+            <input type="tel" id="familyPhone" placeholder="Ex.: 11 99999-9999" autocomplete="tel" />
+            <p class="hint">Quando uma dose atrasar mais de 1 hora, aparece um botão aqui para avisar essa pessoa pelo WhatsApp.</p>
+          </div>
+          <button class="btn btn-blue btn-block" id="savePhoneBtn" type="button">Salvar telefone</button>
+        </div>
+      </section>
+
+      <!-- ============ SOBRE ============ -->
+      <section class="view" id="view-sobre" aria-label="Sobre">
+        <h2>Sobre</h2>
+        <div class="card center">
+          <img class="sobre-logo" src="icones/icone-192.png" alt="Logotipo do Controle de Medicamentos Top" width="110" height="110" />
+          <h3>Controle de Medicamentos Top</h3>
+          <p class="muted" style="margin-top:0">Versão de teste. Organiza os horários dos seus remédios, lembra na hora certa e guarda o histórico de cada dose.</p>
+          <p class="muted small" style="margin:0" id="versionText"></p>
+        </div>
+
+        <div class="card promo-card">
+          <h3>Seja um testador 🙌</h3>
+          <p style="margin-top:0">Este app está em fase de teste. Use no dia a dia e conte o que achou: o que ficou difícil, o que faltou, qualquer erro. Cada opinião ajuda a deixar o app melhor para todo mundo.</p>
+          <div class="btn-col">
+            <a class="btn btn-green btn-block" id="testerBtn" target="_blank" rel="noopener" href="#">Quero ser testador (WhatsApp)</a>
+            <button class="btn btn-outline btn-block" id="shareAppBtn" type="button">Indicar o app para alguém</button>
+          </div>
+        </div>
+
+        <div class="card promo-card">
+          <h3>Conheça nossos outros apps</h3>
+          <div data-nossos-apps data-app="controle-medicamentos" data-url="https://ricardoalmeida011275-create.github.io/nossos-apps/nossos-apps.json">
+            <a class="btn btn-blue btn-block" target="_blank" rel="noopener" href="https://rotaliberada.github.io/rota-liberada/">Rota Liberada — GPS de caminhão</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Cópia de segurança</h3>
+          <p style="margin-top:0">Guarde um arquivo com todos os remédios, pessoas e histórico. Se trocar de celular ou limpar o navegador, é só restaurar.</p>
+          <div class="btn-col">
+            <button class="btn btn-green btn-block" id="backupSaveBtn" type="button">Salvar cópia num arquivo</button>
+            <button class="btn btn-outline btn-block" id="backupShareBtn" type="button" hidden>Enviar cópia (WhatsApp, e-mail, Drive…)</button>
+            <button class="btn btn-blue btn-block" id="backupRestoreBtn" type="button">Restaurar uma cópia</button>
+          </div>
+          <input type="file" id="backupFile" accept=".json,application/json" hidden />
+          <div id="backupConfirm"></div>
+          <p class="muted small" id="backupInfo" style="margin-bottom:0"></p>
+        </div>
+
+        <div class="card">
+          <h3>O que o app faz</h3>
+          <ol class="steps">
+            <li><strong>Agenda do dia</strong> com botões grandes de <strong>Tomei</strong>, <strong>Pulei</strong> e <strong>Desfazer</strong>; doses esquecidas de ontem também podem ser marcadas.</li>
+            <li><strong>Frequência</strong>: todos os dias, só alguns dias da semana, ou dia sim, dia não.</li>
+            <li><strong>Tratamentos com prazo</strong> (7, 8, 15 dias…): o remédio sai da agenda quando o tratamento acaba.</li>
+            <li><strong>Alarme</strong> 5 minutos antes (lembrete) e na hora da dose, com Tomei/Pulei também na notificação.</li>
+            <li><strong>Estoque automático</strong>: desconta cada dose tomada e prevê o dia em que acaba — respeitando o fim do tratamento. Comprou mais? Toque em <strong>Atualizar estoque</strong>: a conta recomeça daquele momento.</li>
+            <li><strong>Histórico</strong> com a porcentagem de doses tomadas.</li>
+            <li><strong>Várias pessoas</strong> no mesmo celular, cada uma com a sua agenda.</li>
+            <li><strong>Alerta de família</strong> com botão para avisar pelo WhatsApp.</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>Colocar na tela inicial (como aplicativo)</h3>
+          <button class="btn btn-green btn-block" id="installBtn" type="button" hidden style="margin-bottom:12px">Instalar o app agora</button>
+          <p style="margin-top:0"><strong>No Android (Chrome):</strong></p>
+          <ol class="steps">
+            <li>Toque nos <strong>três pontinhos</strong> no canto do navegador.</li>
+            <li>Toque em <strong>“Instalar app”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</li>
+            <li>Confirme. O ícone aparece junto dos seus aplicativos.</li>
+          </ol>
+          <p><strong>No iPhone (Safari):</strong></p>
+          <ol class="steps">
+            <li>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima).</li>
+            <li>Toque em <strong>“Adicionar à Tela de Início”</strong> e confirme.</li>
+          </ol>
+          <p class="muted small" style="margin-bottom:0">Depois de instalado, o app abre mesmo sem internet.</p>
+        </div>
+
+        <div class="card">
+          <h3>Seus dados</h3>
+          <p style="margin:0" id="dataText">Tudo o que você cadastra fica salvo <strong>somente neste celular</strong>. Se limpar os dados do navegador, a agenda é apagada — por isso, faça uma <strong>cópia de segurança</strong> de vez em quando.</p>
+        </div>
+
+        <div class="card">
+          <h3>Importante</h3>
+          <p style="margin:0">Este app <strong>não dá orientação médica</strong>: ele só organiza lembretes e registros. Siga sempre a receita e as orientações do seu médico ou farmacêutico.</p>
+        </div>
+      </section>
+
+      <!-- ============ AVISOS (tela de ajuda) ============ -->
+      <section class="view" id="view-avisos" aria-label="Avisos com o celular bloqueado">
+        <h2>Avisos com o celular bloqueado</h2>
+        <div id="avisosContent"></div>
+        <button class="btn btn-outline btn-block" type="button" onclick="showView('hoje')">Voltar</button>
+      </section>
+    </main>
+
+    <!-- ============ MENU INFERIOR ============ -->
+    <nav class="tabbar" aria-label="Menu principal">
+      <div class="tabbar-inner">
+        <button class="tab active" type="button" data-view="hoje">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Hoje
+        </button>
+        <button class="tab" type="button" data-view="remedios">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 20.5a5.3 5.3 0 0 1-7.5-7.5l7.5-7.5a5.3 5.3 0 1 1 7.5 7.5z"/><path d="M7 17l7.5-7.5"/></svg>
+          Remédios
+        </button>
+        <button class="tab" type="button" data-view="historico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3.5 2"/></svg>
+          Histórico
+        </button>
+        <button class="tab" type="button" data-view="familia">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16.5 15.2c2.4.3 4.3 1.9 5 4.8"/></svg>
+          Família
+        </button>
+        <button class="tab" type="button" data-view="sobre">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></svg>
+          Sobre
+        </button>
+      </div>
+    </nav>
+
+    <!-- ============ AVISO DO ALARME ============ -->
+    <div class="overlay" id="alarmOverlay" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle">
+      <div class="alarm-box">
+        <svg class="bell" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#dd8503" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+        <h2 id="alarmTitle">Hora do remédio!</h2>
+        <p class="who" id="alarmWho"></p>
+        <p class="med" id="alarmMed"></p>
+        <p class="muted" id="alarmDetail"></p>
+        <div class="dose-actions">
+          <button class="btn btn-green btn-giant" id="alarmTakenBtn" type="button">Tomei</button>
+          <button class="btn btn-outline btn-giant" id="alarmSkipBtn" type="button">Pulei</button>
+        </div>
+        <button class="btn btn-block" id="alarmCloseBtn" type="button" style="margin-top:12px">Fechar aviso</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script src="agenda.js"></script>
+    <script src="fila.js"></script>
+    <script src="plataforma.js"></script>
+    <script src="nuvem.js"></script>
+    <script src="app.js"></script>
+    <script src="nossos-apps.js" defer></script>
+  </body>
+</html>
