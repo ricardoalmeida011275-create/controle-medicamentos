@@ -32,7 +32,7 @@
     "#ca-caixa h1{font-size:1.45rem;margin:0 0 6px;color:#0d3554}" +
     "#ca-caixa p{font-size:1.05rem;line-height:1.45;margin:8px 0}" +
     "#ca-caixa label{display:block;font-weight:700;font-size:1.05rem;margin:14px 0 6px}" +
-    "#ca-caixa input{width:100%;font-size:1.4rem;padding:14px;border:2px solid #9fb3c4;border-radius:14px;letter-spacing:.04em}" +
+    "#ca-caixa input{width:100%;font-size:1.4rem;padding:14px;border:2px solid #9fb3c4;border-radius:14px;letter-spacing:.04em;background:#fff!important;color:#1d2733!important;-webkit-text-fill-color:#1d2733;margin:0}" +
     "#ca-caixa input:focus{outline:none;border-color:#0d6efd}" +
     ".ca-bt{display:block;width:100%;margin-top:14px;padding:16px;border:0;border-radius:14px;font-size:1.15rem;font-weight:800;background:#0d6efd;color:#fff;text-align:center;text-decoration:none;cursor:pointer}" +
     ".ca-bt.ca-zap{background:#1f9d55}.ca-bt.ca-leve{background:#e8eef4;color:#0d3554}" +
