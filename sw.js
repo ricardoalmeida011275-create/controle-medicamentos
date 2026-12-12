@@ -2,9 +2,9 @@
    servidor (push) e trata os botões Tomei/Pulei da notificação. */
 importScripts("./fila.js");
 
-var CACHE = "medicamentos-v2";
+var CACHE = "medicamentos-v3";
 var ARQUIVOS = [
-  "./", "./index.html", "./estilo.css", "./agenda.js", "./fila.js", "./plataforma.js", "./nuvem.js", "./app.js", "./nossos-apps.js",
+  "./", "./index.html", "./estilo.css", "./agenda.js", "./fila.js", "./plataforma.js", "./nuvem.js", "./app.js", "./nossos-apps.js", "./chave-acesso.js",
   "./manifest.json", "./icones/icone-192.png", "./icones/icone-512.png", "./icones/icone-180.png", "./icones/badge-96.png"
 ];
 var CACHE_FONTES = "medicamentos-fontes-v1";
