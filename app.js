@@ -2,7 +2,7 @@
    Regras da agenda: agenda.js · Avisos do aparelho: plataforma.js · Servidor: nuvem.js */
 "use strict";
 var A = window.Agenda;
-var VERSAO = "1.0.0";
+var VERSAO = "1.1.0";
 var LS_KEY = "controle-medicamentos-teste-v1";
 var WHATS_TESTADOR = "5511961950268";
 
@@ -117,8 +117,8 @@ function getRecord(personId, medId, dk, time) { return state.records[recordKey(p
 /* ---------------- Tema ---------------- */
 var rootEl = document.documentElement;
 function applyTheme() {
-  var dark = state.theme ? state.theme === "dark"
-    : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  // Sem escolha salva, abre no tema escuro (preto e dourado), o padrão dos apps Top.
+  var dark = state.theme ? state.theme === "dark" : true;
   if (dark) rootEl.setAttribute("data-theme", "dark"); else rootEl.removeAttribute("data-theme");
   document.getElementById("themeIconSun").style.display = dark ? "none" : "";
   document.getElementById("themeIconMoon").style.display = dark ? "" : "none";
@@ -138,7 +138,9 @@ function toast(msg) {
 }
 
 /* ---------------- Navegação ---------------- */
-var VIEWS = ["hoje", "remedios", "historico", "familia", "sobre", "avisos"];
+var VIEWS = ["hoje", "agenda", "remedios", "historico", "familia", "sobre", "avisos", "menu"];
+// Telas que ficam dentro do Menu: deixam o botão "Menu" aceso na barra de baixo.
+var TAB_DE = { historico: "menu", sobre: "menu", avisos: "menu" };
 var currentView = "hoje";
 var tabs = document.querySelectorAll(".tab");
 tabs.forEach(function (tab) {
@@ -147,10 +149,20 @@ tabs.forEach(function (tab) {
 function showView(name) {
   if (VIEWS.indexOf(name) < 0) name = "hoje";
   currentView = name;
-  tabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-view") === name); });
+  var aba = TAB_DE[name] || name;
+  tabs.forEach(function (t) {
+    var on = t.getAttribute("data-view") === aba;
+    t.classList.toggle("active", on);
+    if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+  });
   VIEWS.forEach(function (v) { document.getElementById("view-" + v).classList.toggle("active", v === name); });
   render();
   window.scrollTo(0, 0);
+}
+function irParaAlarme() {
+  if (currentView !== "menu") showView("menu");
+  var el = document.getElementById("alarmCard");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 /* ---------------- Pessoa ativa ---------------- */
@@ -207,7 +219,19 @@ function doseButtons(personId, medId, time, dk) {
     '<button class="btn btn-outline btn-giant" type="button" onclick="markDose(' + args + "'skipped'" + tail + ')">Pulei</button></div>';
 }
 
-function renderToday() {
+var ICO_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var ICO_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
+var ICO_BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>';
+var ICO_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5"/><path d="M12 18h.01"/></svg>';
+function homeRow(cls, ico, title, sub, onclick) {
+  return '<button class="home-row' + (cls ? " " + cls : "") + '" type="button" onclick="' + onclick + '"><span class="ico">' + ico + "</span>" +
+    '<span class="grow"><strong>' + title + "</strong>" + (sub ? '<span class="sub">' + sub + "</span>" : "") + "</span>" +
+    '<span class="seta" aria-hidden="true">›</span></button>';
+}
+
+/* Tela inicial: só o que importa agora — o próximo remédio, o horário e o botão grande "Tomei".
+   O resto (lista do dia, doses de ontem) fica na aba Agenda. */
+function renderHome() {
   var box = document.getElementById("todayContent");
   var p = activePerson();
   if (!p) {
@@ -225,15 +249,84 @@ function renderToday() {
   var now = new Date();
   var tk = todayKey();
   var doses = A.dosesOn(state, p.id, tk);
+  var pend = doses.filter(function (d) { return !d.rec; });
+  var late = pend.filter(function (d) { return d.dt < now; });
   var nd = nextDose(p.id);
+  // A dose da vez: a atrasada mais antiga; se não houver, a próxima.
+  var foco = late.length ? late[0] : nd;
   var html = "";
-  if (nd) {
-    var quando = nd.future === 1 ? "amanhã" : nd.future ? fmtDateShort(nd.dk) : "";
-    html += '<div class="card next-box"><p class="muted" style="margin:0 0 4px">Próxima dose de ' + esc(p.name) + "</p>" +
-      '<p class="big" style="margin:0">' + esc(nd.med.name) + " — " + nd.time + (quando ? " (" + quando + ")" : "") + "</p>" +
-      '<p class="count" style="margin:4px 0 0">' + (nd.future ? "" : fmtDuration(nd.dt - now) + " · ") + esc(nd.med.dose) + "</p></div>";
+  if (foco) {
+    var isLate = late.length && foco === late[0];
+    var quando = foco.future === 1 ? "Amanhã" : foco.future ? fmtDateShort(foco.dk) : "Hoje";
+    var label = isLate ? "Remédio atrasado de " + esc(p.name) : "Próximo remédio de " + esc(p.name);
+    var when = isLate ? "⚠ " + fmtLate(now - foco.dt)
+      : foco.future ? quando + " às " + foco.time
+      : (function (t) { return t === "agora" ? "É agora" : "Faltam " + t.replace(/^em /, ""); })(fmtDuration(foco.dt - now));
+    html += '<div class="home-hero' + (isLate ? " late" : "") + '">' +
+      '<p class="hero-label">' + label + "</p>" +
+      '<div class="hero-time">' + foco.time + "</div>" +
+      '<p class="hero-med">' + esc(foco.med.name) + "</p>" +
+      '<p class="hero-dose">' + esc(foco.med.dose) + "</p>" +
+      '<span class="hero-when">' + when + "</span>";
+    if (!foco.future) {
+      var args = jsArg(foco.med.id) + "," + jsArg(foco.time) + ",";
+      var tail = "," + jsArg(tk) + "," + jsArg(p.id);
+      html += '<button class="btn btn-tomei" type="button" onclick="markDose(' + args + "'taken'" + tail + ')">' + ICO_CHECK + "Tomei</button>" +
+        '<button class="btn btn-pulei" type="button" onclick="markDose(' + args + "'skipped'" + tail + ')">Pulei esta dose</button>';
+    } else {
+      html += '<p class="hero-dose" style="margin-top:14px">' + (doses.length ? "✓ Todas as doses de hoje já foram marcadas." : "Hoje não tem dose.") + "</p>";
+    }
+    html += "</div>";
+  } else {
+    html += '<div class="home-hero done"><p class="hero-label">' + esc(p.name) + '</p><div class="hero-time">Tudo certo</div>' +
+      '<p class="hero-dose">Nenhuma dose marcada para os próximos dias.</p></div>';
   }
 
+  if (late.length > 1) {
+    html += homeRow("warn", ICO_ALERT, (late.length - 1) + (late.length === 2 ? " outra dose atrasada" : " outras doses atrasadas"), "Toque para ver e marcar", "showView('agenda')");
+  }
+  var forgotten = A.dosesOn(state, p.id, yesterdayKey()).filter(function (d) { return !d.rec; });
+  if (forgotten.length) {
+    html += homeRow("alert", ICO_ALERT, "Doses de ontem sem registro", forgotten.length + (forgotten.length === 1 ? " dose para marcar" : " doses para marcar"), "showView('agenda')");
+  }
+  if (doses.length) {
+    var feitas = doses.length - pend.length;
+    html += '<button class="home-row" type="button" onclick="showView(\'agenda\')"><span class="ico">' + ICO_CAL + "</span>" +
+      '<span class="grow"><strong>Hoje: ' + feitas + " de " + doses.length + (doses.length === 1 ? " dose" : " doses") + "</strong>" +
+      '<span class="progress" aria-hidden="true"><i style="width:' + Math.round(feitas / doses.length * 100) + '%"></i></span></span>' +
+      '<span class="seta" aria-hidden="true">›</span></button>';
+  }
+  if (!state.alarmOn) {
+    html += homeRow("alert", ICO_BELL, "Alarme desligado", "Toque para ligar o aviso na hora do remédio", "irParaAlarme()");
+  }
+  box.innerHTML = html;
+}
+
+/* Aba Agenda: todas as doses de hoje e as de ontem sem registro. */
+function renderAgenda() {
+  var box = document.getElementById("agendaContent");
+  var p = activePerson();
+  if (!p) {
+    box.innerHTML = '<div class="card empty"><p>Cadastre uma pessoa na aba <strong>Família</strong> para ver a agenda.</p>' +
+      '<button class="btn btn-green btn-block btn-giant" type="button" onclick="showView(\'familia\')">Cadastrar pessoa</button></div>';
+    return;
+  }
+  if (!medsOf(p.id).length) {
+    box.innerHTML = '<div class="card empty"><p>Nenhum remédio cadastrado para ' + esc(p.name) + ".</p>" +
+      '<button class="btn btn-green btn-block btn-giant" type="button" onclick="showView(\'remedios\')">Cadastrar remédio</button></div>';
+    return;
+  }
+  var now = new Date();
+  var tk = todayKey();
+  var doses = A.dosesOn(state, p.id, tk);
+  var nd = nextDose(p.id);
+  var html = "";
+  if (nd && nd.future) {
+    var quando = nd.future === 1 ? "amanhã" : fmtDateShort(nd.dk);
+    html += '<div class="card next-box"><p class="muted" style="margin:0 0 4px">Próxima dose de ' + esc(p.name) + "</p>" +
+      '<p class="big" style="margin:0">' + esc(nd.med.name) + " — " + nd.time + " (" + quando + ")</p>" +
+      '<p class="count" style="margin:4px 0 0">' + esc(nd.med.dose) + "</p></div>";
+  }
   // Doses de ontem que ficaram sem registro.
   var yk = yesterdayKey();
   var forgotten = A.dosesOn(state, p.id, yk).filter(function (d) { return !d.rec; });
@@ -247,7 +340,7 @@ function renderToday() {
     html += "</div>";
   }
 
-  html += "<h2 style='margin-top:2px'>Doses de hoje</h2>";
+  html += "<h3 style='margin:6px 0 10px'>Doses de hoje · " + esc(p.name) + "</h3>";
   doses.forEach(function (d) {
     var lateMs = now - d.dt;
     var isNext = nd && !nd.future && nd.med.id === d.med.id && nd.time === d.time;
@@ -268,6 +361,11 @@ function renderToday() {
     html += '<div class="card"><p class="muted" style="margin:0">Nenhuma dose de ' + esc(p.name) + ' para hoje (fim do tratamento, ainda não começou, ou hoje não é dia de tomar). Veja na aba <strong>Remédios</strong>.</p></div>';
   }
   box.innerHTML = html;
+}
+
+function renderToday() {
+  renderHome();
+  renderAgenda();
 }
 
 function markDose(medId, time, status, dk, personId) {
@@ -1132,10 +1230,10 @@ applyQueue().then(function () {
 syncMarcadas();
 Nuvem.sincronizar(state).catch(function () {});
 setInterval(checkAlarms, 15000);
-setInterval(function () { if (currentView === "hoje" && !currentAlarm) renderToday(); }, 30000);
+setInterval(function () { if ((currentView === "hoje" || currentView === "agenda") && !currentAlarm) renderToday(); }, 30000);
 document.addEventListener("visibilitychange", function () {
   if (!document.hidden) {
     applyQueue().then(checkAlarms);
-    if (currentView === "hoje") renderToday();
+    if (currentView === "hoje" || currentView === "agenda") renderToday();
   }
 });
