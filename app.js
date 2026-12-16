@@ -2,7 +2,7 @@
    Regras da agenda: agenda.js · Avisos do aparelho: plataforma.js · Servidor: nuvem.js */
 "use strict";
 var A = window.Agenda;
-var VERSAO = "1.1.0";
+var VERSAO = "1.2.0";
 var LS_KEY = "controle-medicamentos-teste-v1";
 var WHATS_TESTADOR = "5511961950268";
 

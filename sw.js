@@ -2,9 +2,9 @@
    servidor (push) e trata os botões Tomei/Pulei da notificação. */
 importScripts("./fila.js");
 
-var CACHE = "medicamentos-v4";
+var CACHE = "medicamentos-v5";
 var ARQUIVOS = [
-  "./", "./index.html", "./estilo.css", "./agenda.js", "./fila.js", "./plataforma.js", "./nuvem.js", "./app.js", "./nossos-apps.js", "./chave-acesso.js",
+  "./", "./index.html", "./mudanca.js", "./estilo.css", "./agenda.js", "./fila.js", "./plataforma.js", "./nuvem.js", "./app.js", "./nossos-apps.js", "./chave-acesso.js",
   "./manifest.json", "./icones/icone-192.png", "./icones/icone-512.png", "./icones/icone-180.png", "./icones/badge-96.png"
 ];
 var CACHE_FONTES = "medicamentos-fontes-v1";
@@ -16,7 +16,7 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(
     caches.keys().then(function (nomes) {
-      return Promise.all(nomes.filter(function (n) { return n !== CACHE && n !== CACHE_FONTES; }).map(function (n) { return caches.delete(n); }));
+      return Promise.all(nomes.filter(function (n) { return n.indexOf("medicamentos-") === 0 && n !== CACHE && n !== CACHE_FONTES; }).map(function (n) { return caches.delete(n); }));
     }).then(function () { return self.clients.claim(); })
   );
 });
